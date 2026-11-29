@@ -1,4 +1,5 @@
 import java.sql.SQLException;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 public class PgSessions {
@@ -30,5 +31,48 @@ public class PgSessions {
                 }
             }
         });
+    }
+
+    public boolean recordEnergy(long sessionId, String driverId, long cumulativeWh)
+            throws SQLException {
+        if (cumulativeWh < 0) {
+            throw new IllegalArgumentException("Energy cannot be negative.");
+        }
+        String sql = """
+                UPDATE charging_sessions s SET energy_wh = ?
+                FROM reservations r
+                WHERE s.reservation_id = r.id AND s.id = ? AND r.driver_id = ?
+                  AND s.finished_at IS NULL AND s.energy_wh <= ?
+                """;
+        try (var connection = database.open();
+             var statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, cumulativeWh);
+            statement.setLong(2, sessionId);
+            statement.setString(3, driverId);
+            statement.setLong(4, cumulativeWh);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public Optional<SessionSummary> finish(long sessionId, String driverId) throws SQLException {
+        String sql = """
+                UPDATE charging_sessions s SET finished_at = clock_timestamp()
+                FROM reservations r
+                WHERE s.reservation_id = r.id AND s.id = ? AND r.driver_id = ?
+                  AND s.finished_at IS NULL
+                RETURNING s.charger_id, r.driver_id, s.energy_wh
+                """;
+        try (var connection = database.open();
+             var statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, sessionId);
+            statement.setString(2, driverId);
+            try (var rows = statement.executeQuery()) {
+                if (!rows.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new SessionSummary(rows.getString("charger_id"),
+                        rows.getString("driver_id"), rows.getLong("energy_wh")));
+            }
+        }
     }
 }

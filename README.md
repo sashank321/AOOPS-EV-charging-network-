@@ -49,6 +49,8 @@ The runner verifies the pinned pgJDBC jar in `.deps`. For another development da
 
 `PgSessions.start` requires the reservation holder, the reserved time window, and an online charger. The database prevents another active session on that charger and blocks a second start for the same reservation.
 
+Meter updates store cumulative watt-hours. Lower readings, updates by another driver and updates after completion are refused. Finishing returns the stored total and releases the charger from its active session; the original time slot stays on record.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
