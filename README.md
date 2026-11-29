@@ -45,6 +45,8 @@ powershell -NoProfile -File scripts/Run-DatabaseDemo.ps1
 
 The runner verifies the pinned pgJDBC jar in `.deps`. For another development database, set `AOOP_DB_URL`, `AOOP_DB_USER`, and `AOOP_DB_PASSWORD` for the current shell.
 
+`PgReservations` saves a driver's `TimeSlot` and returns a reservation ID. If two requests overlap on the same charger, PostgreSQL accepts only one. The reservation holder can cancel before a session starts.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
