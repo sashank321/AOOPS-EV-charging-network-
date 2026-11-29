@@ -23,6 +23,20 @@ The demo also shows a single reservation on an available charger. Only its owner
 
 The demo prints an energy-only receipt. A `Tariff` interface lets the billing code use a different pricing rule without changing the charger. The example uses a flat rate of Rs 18 per kWh and calculates 12 kWh as Rs 216.00. It keeps the charge in paise and rounds once at the end.
 
+## Local PostgreSQL
+
+For local development on Windows with PostgreSQL 18 installed, run from the repository root:
+
+```powershell
+powershell -NoProfile -File scripts/Start-LocalDatabase.ps1
+```
+
+This creates a separate database named `aoop_ev` at `127.0.0.1:55432` and seeds one station with three demo chargers. Its data and generated password stay in the ignored `.local-db` directory. Use `-PostgresBin` to point to a different PostgreSQL installation.
+
+For an existing PostgreSQL development database, apply `db/schema.sql` and then `db/seed.sql`. The schema uses the `btree_gist` extension and the database owner must be able to install it. PostgreSQL rejects overlapping reservations for the same charger, allows adjacent time slots, and limits each charger to one active session.
+
+To stop the isolated Windows database, run `& 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D .local-db/data stop -m fast` from the repository root.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |

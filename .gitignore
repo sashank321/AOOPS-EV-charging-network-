@@ -1,2 +1,4 @@
 /out/
+/.local-db/
+/.deps/
 *.class
