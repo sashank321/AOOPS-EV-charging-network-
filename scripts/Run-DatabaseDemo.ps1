@@ -1,4 +1,8 @@
-param([int]$Port = 55432)
+param(
+    [int]$Port = 55432,
+    [switch]$Workflow,
+    [string]$ChargerId = 'DC-01'
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -27,9 +31,11 @@ try {
     }
     $src = Join-Path $repo 'src'
     $out = Join-Path $repo 'out'
-    javac -Xlint:all -d $out -sourcepath $src (Join-Path $src 'DatabaseDemo.java')
+    $main = if ($Workflow) { 'DatabaseWorkflowDemo' } else { 'DatabaseDemo' }
+    javac -Xlint:all -d $out -sourcepath $src (Join-Path $src "$main.java")
     if ($LASTEXITCODE) { throw 'Java compilation failed.' }
-    java -cp "$out;$jar" DatabaseDemo
+    if ($Workflow) { java -cp "$out;$jar" $main $ChargerId }
+    else { java -cp "$out;$jar" $main }
     if ($LASTEXITCODE) { throw 'The PostgreSQL demo failed.' }
 } finally {
     foreach ($name in $previous.Keys) {

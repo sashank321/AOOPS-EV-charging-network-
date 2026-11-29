@@ -51,6 +51,10 @@ The runner verifies the pinned pgJDBC jar in `.deps`. For another development da
 
 Meter updates store cumulative watt-hours. Lower readings, updates by another driver and updates after completion are refused. Finishing returns the stored total and releases the charger from its active session; the original time slot stays on record.
 
+Run the full database flow with `powershell -NoProfile -File scripts/Run-DatabaseDemo.ps1 -Workflow`. It stores a demo reservation, the final cumulative meter total and one receipt for 12 kWh at Rs 18/kWh. If you run it again immediately, wait for the first one-minute slot to end or use `-ChargerId AC-01`. Repeated receipt requests for the same session return the original stored amount.
+
+The database demo uses simulated driver IDs, charger events and energy billing. Login, payment processing and grid control remain future work.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
