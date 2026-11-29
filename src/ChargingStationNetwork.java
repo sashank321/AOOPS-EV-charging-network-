@@ -1,3 +1,5 @@
+import java.math.BigDecimal;
+
 public class ChargingStationNetwork {
     public static void main(String[] args) {
         ChargingStation station = new ChargingStation("Campus Charging Station");
@@ -35,5 +37,10 @@ public class ChargingStationNetwork {
         SessionSummary session = fastCharger.finishSession("Asha");
         System.out.println("Energy delivered: " + session.energyWh() + " Wh");
         System.out.println("DC-01 after charging: " + fastCharger.getStatus());
+
+        Tariff tariff = new FlatTariff(1_800);
+        ChargingReceipt receipt = ChargingReceipt.fromSession(session, tariff);
+        System.out.println("Energy charge: Rs "
+                + BigDecimal.valueOf(receipt.amountPaise(), 2).toPlainString());
     }
 }

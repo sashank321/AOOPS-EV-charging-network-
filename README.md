@@ -21,6 +21,8 @@ The console demo creates a station, displays its charger states, and lists the a
 
 The demo also shows a single reservation on an available charger. Only its owner can cancel before charging or start a session. During a session, cumulative energy readings cannot go down. Finishing returns a session summary and makes the charger available again. The demo stores everything in memory and uses immediate reservations.
 
+The demo prints an energy-only receipt. A `Tariff` interface lets the billing code use a different pricing rule without changing the charger. The example uses a flat rate of Rs 18 per kWh and calculates 12 kWh as Rs 216.00. It keeps the charge in paise and rounds once at the end.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
