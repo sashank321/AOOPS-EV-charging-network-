@@ -6,13 +6,14 @@ public class Charger {
     }
 
     public enum Status {
-        AVAILABLE, RESERVED, OFFLINE
+        AVAILABLE, RESERVED, CHARGING, OFFLINE
     }
 
     private final String id;
     private final Type type;
     private final boolean online;
     private String reservedBy;
+    private ChargingSession activeSession;
 
     public Charger(String id, Type type, boolean online) {
         if (id == null || id.isBlank()) {
@@ -35,6 +36,9 @@ public class Charger {
         if (!online) {
             return Status.OFFLINE;
         }
+        if (activeSession != null) {
+            return Status.CHARGING;
+        }
         return reservedBy == null ? Status.AVAILABLE : Status.RESERVED;
     }
 
@@ -50,11 +54,38 @@ public class Charger {
     }
 
     public synchronized boolean cancelReservation(String driverId) {
-        if (reservedBy == null || !reservedBy.equals(driverId)) {
+        if (activeSession != null || reservedBy == null || !reservedBy.equals(driverId)) {
             return false;
         }
         reservedBy = null;
         return true;
+    }
+
+    public synchronized boolean startSession(String driverId) {
+        if (activeSession != null || reservedBy == null || !reservedBy.equals(driverId)) {
+            return false;
+        }
+        activeSession = new ChargingSession();
+        return true;
+    }
+
+    public synchronized void recordEnergy(String driverId, long cumulativeWh) {
+        requireActiveSession(driverId).recordEnergy(cumulativeWh);
+    }
+
+    public synchronized SessionSummary finishSession(String driverId) {
+        long energyWh = requireActiveSession(driverId).getEnergyWh();
+        SessionSummary summary = new SessionSummary(id, reservedBy, energyWh);
+        activeSession = null;
+        reservedBy = null;
+        return summary;
+    }
+
+    private ChargingSession requireActiveSession(String driverId) {
+        if (activeSession == null || !reservedBy.equals(driverId)) {
+            throw new IllegalStateException("No active session for this driver.");
+        }
+        return activeSession;
     }
 
     @Override

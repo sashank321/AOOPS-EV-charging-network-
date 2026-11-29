@@ -24,5 +24,16 @@ public class ChargingStationNetwork {
         System.out.println("Ravi cancels: " + fastCharger.cancelReservation("Ravi"));
         System.out.println("Asha cancels: " + fastCharger.cancelReservation("Asha"));
         System.out.println("DC-01 after cancellation: " + fastCharger.getStatus());
+
+        System.out.println("\nCharging session demo:");
+        fastCharger.reserve("Asha");
+        System.out.println("Ravi starts: " + fastCharger.startSession("Ravi"));
+        System.out.println("Asha starts: " + fastCharger.startSession("Asha"));
+        System.out.println("DC-01 while charging: " + fastCharger.getStatus());
+        fastCharger.recordEnergy("Asha", 5_000);
+        fastCharger.recordEnergy("Asha", 12_000);
+        SessionSummary session = fastCharger.finishSession("Asha");
+        System.out.println("Energy delivered: " + session.energyWh() + " Wh");
+        System.out.println("DC-01 after charging: " + fastCharger.getStatus());
     }
 }

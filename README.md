@@ -13,13 +13,13 @@ The 13-slide deck covers the problem, related research, proposed design, use cas
 From the repository root with JDK 17 installed:
 
 ```sh
-javac -d out src/Charger.java src/ChargingStation.java src/ChargingStationNetwork.java
+javac -d out -sourcepath src src/ChargingStationNetwork.java
 java -cp out ChargingStationNetwork
 ```
 
 The console demo creates a station, displays its charger states, and lists the available DC fast chargers. `ChargingStation` keeps its charger collection private and returns a read-only list. `Charger` uses its ID for equality so the station rejects duplicate IDs.
 
-The demo also shows a single reservation on an available charger. A second driver cannot reserve the same charger, and only the reservation holder can cancel. The reservation lives in memory, and there are no time slots yet.
+The demo also shows a single reservation on an available charger. Only its owner can cancel before charging or start a session. During a session, cumulative energy readings cannot go down. Finishing returns a session summary and makes the charger available again. The demo stores everything in memory and uses immediate reservations.
 
 ## Proposed prototype
 
