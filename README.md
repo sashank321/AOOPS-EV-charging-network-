@@ -37,6 +37,14 @@ For an existing PostgreSQL development database, apply `db/schema.sql` and then 
 
 To stop the isolated Windows database, run `& 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D .local-db/data stop -m fast` from the repository root.
 
+To list the seeded chargers through Java and JDBC:
+
+```powershell
+powershell -NoProfile -File scripts/Run-DatabaseDemo.ps1
+```
+
+The runner verifies the pinned pgJDBC jar in `.deps`. For another development database, set `AOOP_DB_URL`, `AOOP_DB_USER`, and `AOOP_DB_PASSWORD` for the current shell.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
