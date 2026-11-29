@@ -47,6 +47,8 @@ The runner verifies the pinned pgJDBC jar in `.deps`. For another development da
 
 `PgReservations` saves a driver's `TimeSlot` and returns a reservation ID. If two requests overlap on the same charger, PostgreSQL accepts only one. The reservation holder can cancel before a session starts.
 
+`PgSessions.start` requires the reservation holder, the reserved time window, and an online charger. The database prevents another active session on that charger and blocks a second start for the same reservation.
+
 ## Proposed prototype
 
 | Scenario | Planned behavior |
