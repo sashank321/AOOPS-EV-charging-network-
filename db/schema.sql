@@ -48,4 +48,23 @@ CREATE TABLE IF NOT EXISTS charging_receipts (
     amount_paise bigint NOT NULL CHECK (amount_paise >= 0)
 );
 
+ALTER TABLE chargers
+    ADD COLUMN IF NOT EXISTS effective_power_w integer CHECK (effective_power_w > 0),
+    ADD COLUMN IF NOT EXISTS rate_paise_per_kwh bigint CHECK (rate_paise_per_kwh >= 0);
+
+ALTER TABLE reservations
+    ADD COLUMN IF NOT EXISTS target_wh bigint CHECK (target_wh > 0),
+    ADD COLUMN IF NOT EXISTS departure_at timestamptz,
+    ADD COLUMN IF NOT EXISTS booked_rate_paise bigint CHECK (booked_rate_paise >= 0);
+
+ALTER TABLE charging_sessions
+    ADD COLUMN IF NOT EXISTS interrupted boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS recovery_cases (
+    source_session_id bigint PRIMARY KEY REFERENCES charging_sessions(id),
+    remaining_wh bigint NOT NULL CHECK (remaining_wh > 0),
+    backup_reservation_id bigint UNIQUE REFERENCES reservations(id),
+    opened_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
 COMMIT;

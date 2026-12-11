@@ -31,7 +31,7 @@ For local development on Windows with PostgreSQL 18 installed, run from the repo
 powershell -NoProfile -File scripts/Start-LocalDatabase.ps1
 ```
 
-This creates a separate database named `aoop_ev` at `127.0.0.1:55432` and seeds one station with three demo chargers. Its data and generated password stay in the ignored `.local-db` directory. Use `-PostgresBin` to point to a different PostgreSQL installation.
+This creates a separate database named `aoop_ev` at `127.0.0.1:55432` and seeds one station with four demo chargers. Its data and generated password stay in the ignored `.local-db` directory. Use `-PostgresBin` to point to a different PostgreSQL installation. Rerunning the setup applies the recovery additions to an existing project database.
 
 For an existing PostgreSQL development database, apply `db/schema.sql` and then `db/seed.sql`. The schema uses the `btree_gist` extension and the database owner must be able to install it. PostgreSQL rejects overlapping reservations for the same charger, allows adjacent time slots, and limits each charger to one active session.
 
@@ -55,20 +55,25 @@ Run the full database flow with `powershell -NoProfile -File scripts/Run-Databas
 
 The database demo uses simulated driver IDs, charger events and energy billing. Login, payment processing and grid control remain future work.
 
-## Proposed prototype
+## Charge Plan B recovery demo
 
-| Scenario | Planned behavior |
+After starting the project database, run:
+
+```powershell
+powershell -NoProfile -File scripts/Run-DatabaseDemo.ps1 -Recovery
+```
+
+The demo reserves a charger with a 12 kWh target, saves 5 kWh, then simulates an interruption. It bills Rs 90 using the booked rate and shows a backup for the remaining 7 kWh. The demo checks that a taken slot cannot be confirmed and that two simultaneous retries return the same replacement booking.
+
+| Table | Purpose |
 | --- | --- |
-| Two drivers request the same slot | A database transaction locks the charger while checking for overlaps and saving the booking. Only one request gets the slot. |
-| A charger disconnects mid-session | The system records an interruption and creates one partial invoice using the last verified energy reading. |
-| A site reaches its fast-charging limit | The system checks and claims a shared permit before a fast-charging session starts. A fourth session waits in the demo scenario. |
-| A device or payment service retries a request | The system recognizes the repeated request and avoids duplicate invoices or charges. |
+| `stations` | Stores each charging site. |
+| `chargers` | Stores ports, simulated availability, effective power and current rate. |
+| `reservations` | Stores the driver, port and time window, plus goal and booked rate for a recovery-enabled booking. |
+| `charging_sessions` | Stores verified cumulative watt-hours and the session outcome. |
+| `charging_receipts` | Stores one final amount in paise per session. |
+| `recovery_cases` | Links one interrupted session and its remaining energy to at most one replacement booking. |
 
-## Java design
+`PgRecovery` closes the source session, stores the partial receipt and opens the case in one transaction. Its search checks the available time around existing bookings and ranks on-time offers using the supplied Java comparator. After approval, confirmation locks the case, rechecks the selected charger and saves the reservation and case link in one transaction. PostgreSQL constraints enforce one receipt and recovery case per source session and disallow overlapping slots.
 
-- **Records and encapsulation** model values such as `TimeSlot` and `Energy` and enforce rules such as nondecreasing energy readings.
-- **Sealed types** define the supported AC and DC fast charger types.
-- **State, Strategy, Observer, and Adapter** organize the session lifecycle, tariff selection, driver alerts, and messages from the charger simulator.
-- **Concurrency tests** use `ExecutorService` to send simultaneous booking or charging requests and verify that limits are enforced.
-
-The starter runs in memory with Java 17. The proposed full prototype adds Spring Boot, PostgreSQL, Maven, JUnit, and simulated charger and payment integrations.
+The console demo uses charger type as its compatibility rule and assumes constant effective power and a supplied travel time. Live charger integration, payment processing, grid permits and the comparison with manual rebooking remain proposed.

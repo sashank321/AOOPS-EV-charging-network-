@@ -1,6 +1,10 @@
+[CmdletBinding(DefaultParameterSetName = 'Catalog')]
 param(
     [int]$Port = 55432,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Workflow')]
     [switch]$Workflow,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Recovery')]
+    [switch]$Recovery,
     [string]$ChargerId = 'DC-01'
 )
 
@@ -31,7 +35,7 @@ try {
     }
     $src = Join-Path $repo 'src'
     $out = Join-Path $repo 'out'
-    $main = if ($Workflow) { 'DatabaseWorkflowDemo' } else { 'DatabaseDemo' }
+    $main = if ($Recovery) { 'RecoveryDemo' } elseif ($Workflow) { 'DatabaseWorkflowDemo' } else { 'DatabaseDemo' }
     javac -Xlint:all -d $out -sourcepath $src (Join-Path $src "$main.java")
     if ($LASTEXITCODE) { throw 'Java compilation failed.' }
     if ($Workflow) { java -cp "$out;$jar" $main $ChargerId }
