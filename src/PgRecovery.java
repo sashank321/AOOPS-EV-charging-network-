@@ -1,5 +1,3 @@
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -87,20 +85,15 @@ public class PgRecovery {
             }
             var offers = new ArrayList<BackupOffer>();
             for (var port : findCompatiblePorts(connection, recovery)) {
-                var needed = chargingTime(recovery.remainingWh(), port.powerW());
+                var needed = RecoveryPlanner.chargingTime(recovery.remainingWh(), port.powerW());
                 if (needed.compareTo(Duration.between(earliest, recovery.departure())) > 0) {
                     continue;
                 }
-                var start = earliestAvailable(connection, port.id(), earliest, recovery.departure(), needed);
-                var finish = start.plus(needed);
-                if (!finish.isAfter(recovery.departure())) {
-                    long price = new FlatTariff(port.ratePaisePerKwh()).calculatePaise(recovery.remainingWh());
-                    offers.add(new BackupOffer(port.id(), new TimeSlot(start, finish),
-                            port.ratePaisePerKwh(), price));
-                }
+                var busySlots = reservedSlots(connection, port.id(), earliest, recovery.departure());
+                offers.add(RecoveryPlanner.earliestOffer(port.id(), port.powerW(), port.ratePaisePerKwh(),
+                        recovery.remainingWh(), earliest, busySlots));
             }
-            offers.sort(ranking);
-            return List.copyOf(offers);
+            return RecoveryPlanner.onTimeOffers(offers, recovery.departure(), ranking);
         }
     }
 
@@ -119,7 +112,7 @@ public class PgRecovery {
                 if (port == null || choice.ratePaisePerKwh() != port.ratePaisePerKwh()
                         || slot.start().isBefore(now()) || slot.end().isAfter(recovery.departure())
                         || Duration.between(slot.start(), slot.end()).compareTo(
-                                chargingTime(recovery.remainingWh(), port.powerW())) < 0) {
+                                RecoveryPlanner.chargingTime(recovery.remainingWh(), port.powerW())) < 0) {
                     return OptionalLong.empty();
                 }
                 long booking = PgReservations.insert(connection, port.id(), driverId, slot,
@@ -197,36 +190,28 @@ public class PgRecovery {
         }
     }
 
-    private static OffsetDateTime earliestAvailable(Connection connection, String chargerId,
-                                                     OffsetDateTime start, OffsetDateTime deadline,
-                                                     Duration needed) throws SQLException {
+    private static List<TimeSlot> reservedSlots(Connection connection, String chargerId,
+                                                OffsetDateTime start, OffsetDateTime deadline)
+            throws SQLException {
         String sql = """
                 SELECT starts_at, ends_at FROM reservations
                 WHERE charger_id = ? AND cancelled_at IS NULL
                   AND starts_at < ? AND ends_at > ?
                 ORDER BY starts_at
                 """;
+        var slots = new ArrayList<TimeSlot>();
         try (var statement = connection.prepareStatement(sql)) {
             statement.setString(1, chargerId);
             statement.setObject(2, deadline);
             statement.setObject(3, start);
             try (var rows = statement.executeQuery()) {
-                while (rows.next() && start.plus(needed)
-                        .isAfter(rows.getObject("starts_at", OffsetDateTime.class))) {
-                    var bookedUntil = rows.getObject("ends_at", OffsetDateTime.class);
-                    if (bookedUntil.isAfter(start)) {
-                        start = bookedUntil;
-                    }
+                while (rows.next()) {
+                    slots.add(new TimeSlot(rows.getObject("starts_at", OffsetDateTime.class),
+                            rows.getObject("ends_at", OffsetDateTime.class)));
                 }
             }
         }
-        return start;
-    }
-
-    private static Duration chargingTime(long energyWh, int powerW) {
-        var seconds = BigDecimal.valueOf(energyWh).multiply(BigDecimal.valueOf(3_600))
-                .divide(BigDecimal.valueOf(powerW), 0, RoundingMode.CEILING);
-        return Duration.ofSeconds(seconds.longValueExact());
+        return slots;
     }
 
     private OffsetDateTime now() {

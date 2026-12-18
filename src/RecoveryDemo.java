@@ -45,6 +45,10 @@ public class RecoveryDemo {
         long taken = reservations.reserve(choice.chargerId(), otherDriver, choice.slot()).orElseThrow();
         require(recovery.confirm(session, driver, choice).isEmpty(),
                 "Confirmation must reject an offer whose slot has since been taken.");
+        var refreshed = recovery.findOffers(session, driver, Duration.ofMinutes(2), BackupOffer.EARLIEST_FINISH)
+                .stream().findFirst().orElseThrow();
+        require(!refreshed.slot().start().isBefore(choice.slot().end()),
+                "A refreshed search must advance past the occupied interval.");
         require(reservations.cancel(taken, otherDriver), "The competing reservation must be cancellable.");
 
         long replacement = confirmTwice(recovery, session, driver, choice);

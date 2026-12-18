@@ -76,4 +76,21 @@ The demo reserves a charger with a 12 kWh target, saves 5 kWh, then simulates an
 
 `PgRecovery` closes the source session, stores the partial receipt and opens the case in one transaction. Its search checks the available time around existing bookings and ranks on-time offers using the supplied Java comparator. After approval, confirmation locks the case, rechecks the selected charger and saves the reservation and case link in one transaction. PostgreSQL constraints enforce one receipt and recovery case per source session and disallow overlapping slots.
 
-The console demo uses charger type as its compatibility rule and assumes constant effective power and a supplied travel time. Live charger integration, payment processing, grid permits and the comparison with manual rebooking remain proposed.
+The console demo uses charger type as its compatibility rule and assumes constant effective power and a supplied travel time. Live charger integration, payment processing and grid permits remain proposed.
+
+## Review 3 methodology
+
+Run the repeatable scenario replay with JDK 17:
+
+```powershell
+javac -d out -sourcepath src src/Review3Methodology.java
+java -cp out Review3Methodology
+```
+
+`RecoveryPlanner` shares the slot calculation with the PostgreSQL recovery workflow. It finds the next full-length interval around existing bookings and rounds the charging duration up to a whole second. The earliest-finish and lowest-price policies both filter for completion by the departure deadline.
+
+The replay uses six synthetic scenarios with 7 kWh remaining and a five-minute travel time. The manual baseline selects the first listed compatible online charger and its next full-length slot. It models a simple manual choice, with the same availability, rate and charging-power inputs as the two assisted policies. Where a manual booking finishes late, its estimated energy by departure is counted. An assisted search with no on-time offer returns no offer.
+
+The output shows the selected port, whether the energy target is met, remaining Wh at departure, estimated minutes from fault to completion and the quoted price for the remaining energy. The aggregate compares target completion and average energy shortfall across the scenarios. The replay uses illustrative inputs and constant charging power. It does not measure real charging or human decisions.
+
+Run the PostgreSQL recovery demo separately to check verified meter closure, price snapshots, duplicate fault and confirmation requests, and stale or overlapping slots. Review 4 can expand the scenario set and compare repeatable timing and reliability measurements.
