@@ -6,6 +6,10 @@ An Advanced Object Oriented Programming (25CS2205E) project proposal for a Java 
 
 [Download the Review 1 PowerPoint](docs/EV-Charging-Station-Network-Review-1.pptx?raw=true)
 
+[Download the final Review 2 PowerPoint](docs/EV-Charging-Station-Network-Review-2.pptx?raw=true) and [presenter guide](docs/EV-Charging-Station-Network-Review-2-Presenter-Guide.pdf).
+
+[Project handoff](HANDOFF.md) covers the current Review 3 implementation, verified demo results and remaining validation work.
+
 The 13-slide deck covers the problem, related research, proposed design, use cases, requirements, feasibility, and the end-to-end workflow. Slide 5 pairs findings from four research papers with the prototype's planned responses. Full citations are in the speaker notes.
 
 ## Run the Java starter
